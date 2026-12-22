@@ -57,7 +57,7 @@ class AddDeviceViewModel(
         if (scanJob?.isActive == true) return
         _uiState.update { it.copy(scanning = true, nearby = emptyList(), scanError = null, alreadyAddedCount = 0) }
         scanJob = viewModelScope.launch {
-            val known = repository.devices.first()
+            val known = runCatching { repository.devices.first() }.getOrDefault(emptyList())
             discovery.discover()
                 .catch { _uiState.update { it.copy(scanError = "Couldn't scan this network. Check Wi-Fi, then try again or use Manual.") } }
                 .onCompletion { _uiState.update { it.copy(scanning = false, scannedOnce = true) } }

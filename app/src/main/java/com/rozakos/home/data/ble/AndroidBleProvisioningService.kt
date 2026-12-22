@@ -10,6 +10,7 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -194,12 +195,13 @@ class AndroidBleProvisioningService(
                     fail("Device cannot accept WiFi credentials.")
                     return
                 }
-                writeCharacteristicCompat(
+                val started = writeCharacteristicCompat(
                     gatt = gatt,
                     characteristic = credChar,
                     value = BleProvisioningProtocol.credentialsPayload(ssid, password),
                     writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
                 )
+                if (!started) fail("Couldn't send the WiFi details. Try again.")
             }
 
             override fun onCharacteristicWrite(
@@ -260,9 +262,9 @@ class AndroidBleProvisioningService(
         characteristic: BluetoothGattCharacteristic,
         value: ByteArray,
         writeType: Int,
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            gatt.writeCharacteristic(characteristic, value, writeType)
+    ): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(characteristic, value, writeType) == BluetoothStatusCodes.SUCCESS
         } else {
             characteristic.writeType = writeType
             characteristic.value = value

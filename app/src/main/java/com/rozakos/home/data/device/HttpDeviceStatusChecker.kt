@@ -26,6 +26,9 @@ class HttpDeviceStatusChecker(
             val sameDevice = device.uid == null || device.uid == info.id
             return DeviceCheck(if (sameDevice) ConnectionStatus.Online else ConnectionStatus.Offline, info.takeIf { sameDevice })
         }
+        // A known device answers with its id. Anything else at this address (often the router) is not it;
+        // Offline also makes the dashboard look for the new address.
+        if (device.uid != null) return DeviceCheck(ConnectionStatus.Offline, null)
         return DeviceCheck(if (webUiAnswers(device)) ConnectionStatus.Online else ConnectionStatus.Offline, null)
     }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Adding, renaming or moving a device while the dashboard refreshes can no longer be lost:
+  every change to the saved list is now one step.
+- One unreadable saved entry no longer hides all other devices, and its original text is kept.
+- Device names with `%` no longer crash the web settings page.
+- A router or another device that took over a saved address is no longer shown as the ticker
+  being online; the app looks for the ticker's new address instead.
+- A saved watchlist is no longer reported as failed when only the check afterwards times out.
+- Bluetooth setup says at once when the WiFi details can't be sent, and a network scan ends on time.
+- Every push is built and tested on GitHub.
 
 ## 0.3.5 — 2026-10-18
 
