@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Adding, renaming or moving a device while the dashboard refreshes can no longer be lost:
+  every change to the saved list is now one step.
+- One unreadable saved entry no longer hides all other devices, and its original text is kept.
+- Every push is built and tested on GitHub.
 
 ## 0.3.5 — 2026-10-18
 
