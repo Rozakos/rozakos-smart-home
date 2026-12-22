@@ -138,12 +138,6 @@ class AndroidBleProvisioningService(
             }
 
             override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
-                val needed = BleProvisioningProtocol.credentialsPayload(ssid, password).size + ATT_HEADER_BYTES
-                if (mtu < needed) {
-                    // Without this the write never starts and the user waits for a timeout.
-                    fail("The Bluetooth connection can't carry these WiFi details. Move closer and try again.")
-                    return
-                }
                 gatt.discoverServices()
             }
 
@@ -276,10 +270,5 @@ class AndroidBleProvisioningService(
             characteristic.value = value
             gatt.writeCharacteristic(characteristic)
         }
-    }
-
-    private companion object {
-        /** Opcode and handle that every write carries in front of its data. */
-        const val ATT_HEADER_BYTES = 3
     }
 }
