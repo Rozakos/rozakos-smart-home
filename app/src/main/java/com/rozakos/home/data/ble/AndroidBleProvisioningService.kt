@@ -10,6 +10,7 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -137,6 +138,12 @@ class AndroidBleProvisioningService(
             }
 
             override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+                val needed = BleProvisioningProtocol.credentialsPayload(ssid, password).size + ATT_HEADER_BYTES
+                if (mtu < needed) {
+                    // Without this the write never starts and the user waits for a timeout.
+                    fail("The Bluetooth connection can't carry these WiFi details. Move closer and try again.")
+                    return
+                }
                 gatt.discoverServices()
             }
 
@@ -194,12 +201,13 @@ class AndroidBleProvisioningService(
                     fail("Device cannot accept WiFi credentials.")
                     return
                 }
-                writeCharacteristicCompat(
+                val started = writeCharacteristicCompat(
                     gatt = gatt,
                     characteristic = credChar,
                     value = BleProvisioningProtocol.credentialsPayload(ssid, password),
                     writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT,
                 )
+                if (!started) fail("Couldn't send the WiFi details. Try again.")
             }
 
             override fun onCharacteristicWrite(
@@ -260,13 +268,18 @@ class AndroidBleProvisioningService(
         characteristic: BluetoothGattCharacteristic,
         value: ByteArray,
         writeType: Int,
-    ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            gatt.writeCharacteristic(characteristic, value, writeType)
+    ): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(characteristic, value, writeType) == BluetoothStatusCodes.SUCCESS
         } else {
             characteristic.writeType = writeType
             characteristic.value = value
             gatt.writeCharacteristic(characteristic)
         }
+    }
+
+    private companion object {
+        /** Opcode and handle that every write carries in front of its data. */
+        const val ATT_HEADER_BYTES = 3
     }
 }

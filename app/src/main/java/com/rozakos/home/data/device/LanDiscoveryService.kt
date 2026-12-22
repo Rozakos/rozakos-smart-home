@@ -54,7 +54,7 @@ class LanDiscoveryService(
                     }
                 }
             }
-            launch {
+            launch { withTimeoutOrNull(timeoutMs) {
                 val hosts = subnetHosts()
                 val gate = Semaphore(48)
                 hosts.forEach { ip ->
@@ -65,7 +65,7 @@ class LanDiscoveryService(
                         }
                     }
                 }
-            }
+            } }
         }
     }.flowOn(Dispatchers.IO)
 

@@ -1,5 +1,6 @@
 package com.rozakos.home
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,9 +22,6 @@ import com.rozakos.home.ui.onboarding.BleOnboardingScreen
 import com.rozakos.home.ui.onboarding.BleOnboardingViewModel
 import com.rozakos.home.ui.theme.RozakosHomeTheme
 import com.rozakos.home.ui.webview.WebUiScreen
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,8 +98,8 @@ private fun RozakosHomeNav(container: AppContainer) {
             ),
         ) {
             WebUiScreen(
-                title = it.arguments?.getString("title").orEmpty().decodeUrl(),
-                url = it.arguments?.getString("url").orEmpty().decodeUrl(),
+                title = it.arguments?.getString("title").orEmpty(),
+                url = it.arguments?.getString("url").orEmpty(),
                 onBack = { navController.popBackStack() },
             )
         }
@@ -117,11 +115,6 @@ private object Routes {
 
     fun device(deviceId: String) = "device/$deviceId"
 
-    fun web(title: String, url: String) = "web?title=${title.encodeUrl()}&url=${url.encodeUrl()}"
+    // Navigation decodes the arguments itself; decoding again crashed on a name such as "Desk 100%".
+    fun web(title: String, url: String) = "web?title=${Uri.encode(title)}&url=${Uri.encode(url)}"
 }
-
-private fun String.encodeUrl(): String =
-    URLEncoder.encode(this, StandardCharsets.UTF_8.toString())
-
-private fun String.decodeUrl(): String =
-    URLDecoder.decode(this, StandardCharsets.UTF_8.toString())

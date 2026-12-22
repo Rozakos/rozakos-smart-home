@@ -212,11 +212,10 @@ class DeviceDetailViewModel(
         if (editor.saving || !editor.dirty) return
         editWatchlist { it.copy(saving = true, message = null) }
         viewModelScope.launch {
-            val result = runCatching {
-                api.saveStockSettings(device.ipAddress, editor.draft)
-                api.stockSettings(device.ipAddress)
-            }
-            result.onSuccess { fresh ->
+            val result = runCatching { api.saveStockSettings(device.ipAddress, editor.draft) }
+            result.onSuccess {
+                // The device has the settings now; a failed read-back must not look like a failed save.
+                val fresh = runCatching { api.stockSettings(device.ipAddress) }.getOrDefault(editor.draft)
                 live.update { it.copy(watchlist = WatchlistEditor(saved = fresh, draft = fresh, message = "Saved to the device.")) }
                 runCatching { api.state(device.ipAddress) }.getOrNull()?.let { s -> live.update { it.copy(state = s) } }
             }.onFailure { e ->
@@ -227,7 +226,15 @@ class DeviceDetailViewModel(
 
     fun setRoom(room: String) {
         val device = uiState.value.device ?: return
-        viewModelScope.launch { repository.updateRoom(device.id, room) }
+        viewModelScope.launch {
+            try {
+                repository.updateRoom(device.id, room)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                live.update { it.copy(dataError = "Couldn't save the room. Try again.") }
+            }
+        }
     }
 
     private fun editWatchlist(allowWhileSaving: Boolean = false, change: (WatchlistEditor) -> WatchlistEditor) {
